@@ -12,7 +12,7 @@ platforms:
 - name: T5AI
   repo: https://github.com/tuya/TuyaOpen-T5AI
   branch: master
-  commit: 962c98a215546bbadc2d87df832858401eb623d8
+  commit: 60cae7164f7aca2d7da6556a910fccf9993ec656
 
 - name: ESP32
   repo: https://github.com/tuya/TuyaOpen-esp32
