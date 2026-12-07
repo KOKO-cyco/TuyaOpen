@@ -37,10 +37,12 @@ typedef enum  {
 
 typedef enum {
     TDL_CAMERA_FMT_YUV422 = 1,
+    TDL_CAMERA_FMT_NV12   = 2,
     TDL_CAMERA_FMT_JPEG   = ENCODED_SHIFT(1),
     TDL_CAMERA_FMT_H264   = ENCODED_SHIFT(2),
     TDL_CAMERA_FMT_JPEG_YUV422_BOTH =  (TDL_CAMERA_FMT_JPEG | TDL_CAMERA_FMT_YUV422),
     TDL_CAMERA_FMT_H264_YUV422_BOTH =  (TDL_CAMERA_FMT_H264 | TDL_CAMERA_FMT_YUV422),
+    TDL_CAMERA_FMT_JPEG_NV12_BOTH   =  (TDL_CAMERA_FMT_JPEG | TDL_CAMERA_FMT_NV12),
 } TDL_CAMERA_FMT_E;
 
 typedef void*  TDL_CAMERA_HANDLE_T;
@@ -59,6 +61,9 @@ typedef struct {
                                                 *  tdl_camera_dev_get_info() before open to
                                                 *  pick a format. 0 = unspecified. */
     TUYA_YUV422_ORDER_E       yuv_order; /**< YUV422 byte order: 0=UYVY(default), 1=YUYV */
+    bool                      ext_pool;  /**< posted frames reference driver-owned buffers:
+                                          *  data is valid during the business callback only
+                                          *  and the driver reclaims them afterwards. */
 } TDL_CAMERA_DEV_INFO_T;
 
 typedef struct
@@ -72,6 +77,8 @@ typedef struct
     uint32_t            data_len;
     uint8_t            *data;
     uint32_t            total_frame_len;
+    VOID_T             *__owner;
+    VOID_T             (*__owner_free)(VOID_T *owner);
 } TDL_CAMERA_FRAME_T;
 
 typedef OPERATE_RET (*TDL_CAMERA_GET_FRAME_CB)(TDL_CAMERA_HANDLE_T hdl,  TDL_CAMERA_FRAME_T *frame);

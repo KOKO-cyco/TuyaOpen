@@ -85,6 +85,16 @@ menuconfig ENABLE_LIBLVGL
             depends on !ENABLE_LVGL_PARTIAL_FLUSH
             default n
 
+        config ENABLE_LVGL_DIRTY_FB_SYNC
+            bool "enable lvgl dirty-region fb mirror (full-frame flush)"
+            depends on !ENABLE_LVGL_PARTIAL_FLUSH
+            default n
+            help
+                When enabled, the full-frame flush path mirrors only the
+                dirty region union between the two pool framebuffers
+                instead of the whole frame after every repaint. Disable
+                to keep the original full-frame mirror behavior.
+
         config ENABLE_LVGL_DRAW_BUF_PSRAM
             bool "allocate LVGL draw buffer from PSRAM"
             depends on ENABLE_EXT_RAM

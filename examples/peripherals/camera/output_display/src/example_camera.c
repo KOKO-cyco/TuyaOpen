@@ -14,6 +14,11 @@
 #include "tdl_display_manage.h"
 #include "tdl_camera_manage.h"
 
+#if defined(ENABLE_NV12_TO_RGB565) && (ENABLE_NV12_TO_RGB565 == 1)
+#include "tdl_display_draw.h"
+#include "tal_image_frame_to_rgb.h"
+#endif
+
 /***********************************************************
 *************************micro define***********************
 ***********************************************************/
@@ -45,9 +50,57 @@ static TDL_FB_MANAGE_HANDLE_T sg_fb_manage = NULL;
 static TDL_CAMERA_HANDLE_T sg_tdl_camera_hdl = NULL;
 static TUYA_YUV422_ORDER_E sg_yuv_order = TUYA_YUV422_UYVY;
 
+#if defined(ENABLE_NV12_TO_RGB565) && (ENABLE_NV12_TO_RGB565 == 1)
+static uint8_t  *sg_nv12_rgb_buf = NULL;
+static uint32_t  sg_nv12_rgb_len = 0;
+#endif
+
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
+#if defined(ENABLE_NV12_TO_RGB565) && (ENABLE_NV12_TO_RGB565 == 1)
+static OPERATE_RET __nv12_frame_to_fb(TDL_CAMERA_FRAME_T *frame, TDL_DISP_FRAME_BUFF_T *out_fb)
+{
+    OPERATE_RET rt = OPRT_OK;
+    TDL_DISP_RECT_T rect = {0};
+    uint32_t buf_size = 0;
+
+    if (NULL == frame->data || 0 == frame->width || 0 == frame->height || \
+        frame->width > out_fb->width || frame->height > out_fb->height) {
+        return OPRT_INVALID_PARM;
+    }
+
+    buf_size = tal_image_frame_to_rgb565_size(frame->fmt, frame->width, frame->height);
+    if (0 == buf_size) {
+        return OPRT_INVALID_PARM;
+    }
+
+    if (NULL == sg_nv12_rgb_buf || buf_size != sg_nv12_rgb_len) {
+        if (NULL != sg_nv12_rgb_buf) {
+            tal_psram_free(sg_nv12_rgb_buf);
+            sg_nv12_rgb_buf = NULL;
+        }
+        sg_nv12_rgb_buf = (uint8_t *)tal_psram_malloc(buf_size);
+        sg_nv12_rgb_len = (NULL != sg_nv12_rgb_buf) ? buf_size : 0;
+    }
+    TUYA_CHECK_NULL_RETURN(sg_nv12_rgb_buf, OPRT_MALLOC_FAILED);
+
+    TUYA_CALL_ERR_RETURN(tal_image_frame_to_rgb565(frame->fmt, frame->data, frame->data_len, \
+                                                    frame->width, frame->height, \
+                                                    sg_nv12_rgb_buf, buf_size, \
+                                                    frame->width, frame->height));
+
+    rect.x0 = 0;
+    rect.y0 = 0;
+    rect.x1 = frame->width - 1;
+    rect.y1 = frame->height - 1;
+
+    rt = tdl_disp_draw_copy(out_fb, &rect, sg_nv12_rgb_buf);
+
+    return rt;
+}
+#endif
+
 static OPERATE_RET __get_camera_raw_frame_cb(TDL_CAMERA_HANDLE_T hdl, TDL_CAMERA_FRAME_T *frame)
 {
     OPERATE_RET rt = OPRT_OK;
@@ -56,6 +109,14 @@ static OPERATE_RET __get_camera_raw_frame_cb(TDL_CAMERA_HANDLE_T hdl, TDL_CAMERA
 
     convert_fb = tdl_disp_get_free_fb(sg_fb_manage);
     TUYA_CHECK_NULL_RETURN(convert_fb, OPRT_COM_ERROR);
+
+#if defined(ENABLE_NV12_TO_RGB565) && (ENABLE_NV12_TO_RGB565 == 1)
+    if (TUYA_FRAME_FMT_NV12 == frame->fmt) {
+        TUYA_CALL_ERR_LOG(__nv12_frame_to_fb(frame, convert_fb));
+        tdl_disp_dev_flush(sg_tdl_disp_hdl, convert_fb);
+        return rt;
+    }
+#endif
 
     TUYA_CALL_ERR_LOG(tdl_disp_convert_yuv422_to_fb(frame->data, frame->width, frame->height, \
                                                     convert_fb, sg_display_info.is_swap,\

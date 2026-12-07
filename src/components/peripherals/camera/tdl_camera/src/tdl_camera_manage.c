@@ -237,7 +237,16 @@ static void __raw_flow_task(void *args)
             msg.dev->get_raw_frame_cb((TDL_CAMERA_HANDLE_T)msg.dev, &msg.tdd_frame->frame);
         }
 
-		tdl_camera_release_tdd_frame(msg.dev->tdd_hdl, msg.tdd_frame);
+		{
+            VOID_T *owner = msg.tdd_frame->frame.__owner;
+            VOID_T (*owner_free)(VOID_T *owner) = msg.tdd_frame->frame.__owner_free;
+
+            tdl_camera_release_tdd_frame(msg.dev->tdd_hdl, msg.tdd_frame);
+
+            if(NULL != owner_free) {
+                owner_free(owner);
+            }
+        }
 	}
 }
 
@@ -487,6 +496,7 @@ OPERATE_RET tdl_camera_device_register(char *name, TDD_CAMERA_DEV_HANDLE_T tdd_h
     camera_dev->info.max_height  = dev_info->max_height;
     camera_dev->info.supported_fmts = dev_info->supported_fmts;
     camera_dev->info.yuv_order   = dev_info->yuv_order;
+    camera_dev->info.ext_pool    = dev_info->ext_pool;
 
     INIT_LIST_HEAD(&(camera_dev->raw_frame_node_list));
     INIT_LIST_HEAD(&(camera_dev->encoded_frame_node_list));
@@ -536,6 +546,8 @@ TDD_CAMERA_FRAME_T *tdl_camera_create_tdd_frame(TDD_CAMERA_DEV_HANDLE_T tdd_hdl,
     tuya_list_del(&pnode->node);
 
     pnode->tdd_frame.frame.fmt = fmt;
+    pnode->tdd_frame.frame.__owner = NULL;
+    pnode->tdd_frame.frame.__owner_free = NULL;
     /* Restore buffer capacity for driver-side size checks. */
     pnode->tdd_frame.frame.data_len = pnode->buf_len;
 
@@ -627,4 +639,27 @@ OPERATE_RET tdl_camera_post_tdd_frame(TDD_CAMERA_DEV_HANDLE_T tdd_hdl, TDD_CAMER
     msg.dev       = camera_dev;
 
     return tal_queue_post(queue, &msg, 0);
+}
+
+OPERATE_RET tdl_camera_post_tdd_frame_owner(TDD_CAMERA_DEV_HANDLE_T tdd_hdl,
+                                            TDD_CAMERA_FRAME_T *frame,
+                                            VOID_T *owner,
+                                            VOID_T (*owner_free)(VOID_T *owner))
+{
+    OPERATE_RET rt = OPRT_OK;
+
+    if(NULL == frame || NULL == owner || NULL == owner_free) {
+        return OPRT_INVALID_PARM;
+    }
+
+    frame->frame.__owner      = owner;
+    frame->frame.__owner_free = owner_free;
+
+    rt = tdl_camera_post_tdd_frame(tdd_hdl, frame);
+    if(OPRT_OK != rt) {
+        frame->frame.__owner      = NULL;
+        frame->frame.__owner_free = NULL;
+    }
+
+    return rt;
 }

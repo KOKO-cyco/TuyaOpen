@@ -6,6 +6,7 @@
  */
 
 #include "lv_port_disp_internal.h"
+#include "lv_port_dirty_sync.h"
 
 #if !defined(ENABLE_LVGL_PARTIAL_FLUSH) || (ENABLE_LVGL_PARTIAL_FLUSH != 1)
 
@@ -232,6 +233,10 @@ void lv_port_flush_init(LV_DISP_NODE_T *node)
 
     node->disp_fb = tdl_disp_get_free_fb(node->fb_mag);
 
+#if defined(ENABLE_LVGL_DIRTY_FB_SYNC) && (ENABLE_LVGL_DIRTY_FB_SYNC == 1)
+    lv_port_dirty_sync_reset(&node->dirty_sync);
+#endif
+
 #if defined(ENABLE_DMA2D) && (ENABLE_DMA2D == 1)
     /* DMA2D only accelerates RGB565/RGB888 framebuffer memcpy; monochrome (and any other) format
        fills the framebuffer on the CPU and never touches DMA2D (see __dma2d_..._memcpy_async).
@@ -251,6 +256,11 @@ void lv_port_flush_execute(LV_DISP_NODE_T *node, lv_display_t *disp,
 {
     lv_color_format_t cf = lv_display_get_color_format(disp);
 
+#if defined(ENABLE_LVGL_DIRTY_FB_SYNC) && (ENABLE_LVGL_DIRTY_FB_SYNC == 1)
+    lv_port_dirty_sync_union(&node->dirty_sync, area,
+                             node->dev_info.width, node->dev_info.height);
+#endif
+
     __disp_fill_display_framebuffer(area, color_ptr, cf, node->disp_fb, node->dev_info.is_swap);
 
     if (lv_display_flush_is_last(disp)) {
@@ -258,13 +268,27 @@ void lv_port_flush_execute(LV_DISP_NODE_T *node, lv_display_t *disp,
 
         TDL_DISP_FRAME_BUFF_T *next_fb = tdl_disp_get_free_fb(node->fb_mag);
         if (next_fb && next_fb != node->disp_fb) {
+#if defined(ENABLE_LVGL_DIRTY_FB_SYNC) && (ENABLE_LVGL_DIRTY_FB_SYNC == 1)
+            lv_port_dirty_sync_apply(&node->dirty_sync, &node->dev_info,
+                                     next_fb, node->disp_fb,
+#if defined(ENABLE_DMA2D) && (ENABLE_DMA2D == 1)
+                                     sg_lvgl_dma2d_hdl);
+#else
+                                     NULL);
+#endif
+            node->disp_fb = next_fb;
+        } else if (next_fb == node->disp_fb) {
+            lv_port_dirty_sync_reset(&node->dirty_sync);
+        }
+#else
             __disp_framebuffer_memcpy(&node->dev_info, next_fb->frame,
                                       node->disp_fb->frame, node->disp_fb->len);
             node->disp_fb = next_fb;
         }
+#endif
     }
 
-    lv_display_flush_ready(disp);
+    lv_display_flush_ready (disp);
 }
 
 void lv_port_flush_on_enable(LV_DISP_NODE_T *node)

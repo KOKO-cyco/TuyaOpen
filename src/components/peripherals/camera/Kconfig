@@ -7,8 +7,25 @@ if (ENABLE_CAMERA)
         string "the name of camera"
         default "camera"
 
+    choice CAMERA_RAW_OUTPUT_FMT
+        bool "camera raw output format"
+        default CAMERA_RAW_OUTPUT_FMT_YUV422
+
+    config CAMERA_RAW_OUTPUT_FMT_NV12
+        bool "NV12"
+
+    config CAMERA_RAW_OUTPUT_FMT_YUV422
+        bool "YUV422"
+
+    endchoice
+
     config ENABLE_UVC
         bool "enable uvc camera"
         depends on PLATFORM_CHOICE = "T5AI"
+        default n
+
+    config ENABLE_MIPI_CSI
+        bool "enable mipi csi camera"
+        depends on PLATFORM_CHOICE = "T9"
         default n
 endif

@@ -21,7 +21,11 @@ if (CONFIG_ENABLE_UVC STREQUAL "y")
     file(GLOB_RECURSE tdd_camera_uvc_srcs "${MODULE_PATH}/tdd_camera/src/uvc/*.c")
 endif()
 
-set(LIB_SRCS ${camera_srcs} ${tdd_camera_dvp_srcs} ${tdd_camera_uvc_srcs})
+if (CONFIG_ENABLE_MIPI_CSI STREQUAL "y")
+    file(GLOB_RECURSE tdd_camera_mipi_csi_srcs "${MODULE_PATH}/tdd_camera/src/mipi_csi/*.c")
+endif()
+
+set(LIB_SRCS ${camera_srcs} ${tdd_camera_dvp_srcs} ${tdd_camera_uvc_srcs} ${tdd_camera_mipi_csi_srcs})
 
 # LIB_PUBLIC_INC
 set(LIB_PUBLIC_INC 

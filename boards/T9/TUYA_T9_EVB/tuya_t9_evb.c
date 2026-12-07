@@ -14,6 +14,8 @@
 #include "tdd_button_gpio.h"
 
 #include "tuya_t9_ex_module.h"
+
+extern OPERATE_RET tkl_io_pinmux_config(TUYA_PIN_NAME_E pin, TUYA_PIN_FUNC_E pin_func);
 /***********************************************************
 ************************macro define************************
 ***********************************************************/
@@ -39,6 +41,17 @@
 /***********************************************************
 ***********************function define**********************
 ***********************************************************/
+static OPERATE_RET __board_register_sdio(void)
+{
+    OPERATE_RET rt = OPRT_OK;
+
+    TUYA_CALL_ERR_LOG(tkl_io_pinmux_config(TUYA_IO_PIN_14, TUYA_SDIO_CLK));
+    TUYA_CALL_ERR_LOG(tkl_io_pinmux_config(TUYA_IO_PIN_15, TUYA_SDIO_CMD));
+    TUYA_CALL_ERR_LOG(tkl_io_pinmux_config(TUYA_IO_PIN_16, TUYA_SDIO_DATA0));
+
+    return OPRT_OK;
+}
+
 static OPERATE_RET __board_register_audio(void)
 {
     OPERATE_RET rt = OPRT_OK;
@@ -95,6 +108,8 @@ static OPERATE_RET __board_register_button(void)
 OPERATE_RET board_register_hardware(void)
 {
     OPERATE_RET rt = OPRT_OK;
+
+    TUYA_CALL_ERR_LOG(__board_register_sdio());
 
     TUYA_CALL_ERR_LOG(__board_register_audio());
 
