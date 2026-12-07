@@ -32,7 +32,7 @@ platforms:
 - name: T9
   repo: https://github.com/tuya/TuyaOpen-T9
   branch: master
-  commit: d74ea152d348eb4f23edeaf6d75ae7ffe5008e69
+  commit: cc6b1634b32699eae5b594e08489c20666146c69
 
 - name: JIELI
   repo: https://github.com/tuya/TuyaOpen-JieLi

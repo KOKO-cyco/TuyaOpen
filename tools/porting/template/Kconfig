@@ -120,6 +120,10 @@ menu "configure platform <your-platform-name>"
         bool "ENABLE_MEDIA --- support media"
         default n
 
+    config ENABLE_NV12_TO_RGB565
+        bool "ENABLE_NV12_TO_RGB565 --- support NV12 frame to RGB565 conversion"
+        default n
+
     config ENABLE_VAD
         bool "ENABLE_VAD --- support voice activity detection"
         default n

@@ -81,6 +81,9 @@ typedef struct {
                                                 *  e.g. TDL_CAMERA_FMT_YUV422 | TDL_CAMERA_FMT_JPEG.
                                                 *  0 = unspecified (consumer must probe via open). */
     TUYA_YUV422_ORDER_E  yuv_order; /**< YUV422 byte order: 0=UYVY(default), 1=YUYV */
+    bool                 ext_pool; /**< posted frames reference driver-owned buffers:
+                                    *  data is valid during the business callback only
+                                    *  and the driver reclaims them afterwards. */
 } TDD_CAMERA_DEV_INFO_T;
 
 typedef struct {
@@ -142,6 +145,19 @@ void tdl_camera_release_tdd_frame(TDD_CAMERA_DEV_HANDLE_T tdd_hdl, TDD_CAMERA_FR
  *         OPRT_COM_ERROR if queue or device not found
  */
 OPERATE_RET tdl_camera_post_tdd_frame(TDD_CAMERA_DEV_HANDLE_T tdd_hdl, TDD_CAMERA_FRAME_T *frame);   
+
+/**
+ * @brief Post a frame whose data buffer is owned outside the TDL frame pool
+ * @param tdd_hdl TDD camera device handle
+ * @param frame Pointer to TDD frame structure; frame.frame.data points at the external buffer
+ * @param owner Opaque handle of the external buffer
+ * @param owner_free Called after the business callback returns and the frame node
+ *        is released; use it to return the external buffer to its own pool
+ * @return OPRT_OK on success; on failure the owner is NOT taken over and the
+ *         caller must release it itself
+ */
+OPERATE_RET tdl_camera_post_tdd_frame_owner(TDD_CAMERA_DEV_HANDLE_T tdd_hdl, TDD_CAMERA_FRAME_T *frame,
+                                            VOID_T *owner, VOID_T (*owner_free)(VOID_T *owner));
 
 
 

@@ -119,6 +119,13 @@ static void __video_init_workq(void *args)
         return;
     }
 
+    {
+        TDL_CAMERA_DEV_INFO_T dev_info;
+        if (OPRT_OK == tdl_camera_dev_get_info(sg_camera_hdl, &dev_info) && dev_info.ext_pool) {
+            PR_DEBUG("camera delivers external-pool frames (consume within callback)");
+        }
+    }
+
     TUYA_CALL_ERR_LOG(tdl_camera_dev_open(sg_camera_hdl, cfg));
 
     return;
@@ -152,7 +159,19 @@ OPERATE_RET ai_video_init(void)
     sg_camera_cfg.get_encoded_frame_cb = __get_jpeg_frame_cb;
 
     /* Set JPEG encoded */
-    sg_camera_cfg.out_fmt = TDL_CAMERA_FMT_JPEG_YUV422_BOTH;
+#if defined(CAMERA_RAW_OUTPUT_FMT_NV12) && (CAMERA_RAW_OUTPUT_FMT_NV12 == 1)
+    /* Prefer NV12 when the camera supports it; fall back to the legacy
+     * YUV422 request otherwise (e.g. DVP cameras on T5AI). */
+    {
+        TDL_CAMERA_DEV_INFO_T dev_info;
+        if (OPRT_OK == tdl_camera_dev_get_info(sg_camera_hdl, &dev_info) &&
+            (dev_info.supported_fmts & TDL_CAMERA_FMT_NV12)) {
+            sg_camera_cfg.out_fmt = TDL_CAMERA_FMT_NV12;
+        }
+    }
+#else
+    sg_camera_cfg.out_fmt = TDL_CAMERA_FMT_YUV422;
+#endif
 
 #if defined(ENABLE_COMP_AI_VIDEO_JPEG_QUALITY) && (ENABLE_COMP_AI_VIDEO_JPEG_QUALITY == 1)
     sg_camera_cfg.encoded_quality.jpeg_cfg.enable   = 1;

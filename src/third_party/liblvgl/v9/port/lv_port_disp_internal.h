@@ -14,6 +14,7 @@
 #include "tal_api.h"
 #include "tuya_list.h"
 #include "tdl_display_manage.h"
+#include "lv_port_dirty_sync.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -62,6 +63,7 @@ typedef struct {
     uint8_t                *rotate_buf;
     TDL_DISP_FRAME_BUFF_T  *disp_fb;      /* full-frame: current fb from fb_mag */
     TDL_FB_MANAGE_HANDLE_T  fb_mag;       /* full-frame: fb pool */
+    LV_PORT_DIRTY_SYNC_T    dirty_sync;   /* full-frame: regions pending fb-to-fb mirror */
     TDL_DISP_FRAME_BUFF_T   partial_fb;   /* partial: reusable flush descriptor */
 } LV_DISP_NODE_T;
 

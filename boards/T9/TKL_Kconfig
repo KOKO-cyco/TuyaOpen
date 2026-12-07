@@ -77,6 +77,10 @@ config ENABLE_MEDIA
     bool
     default y
 
+config ENABLE_NV12_TO_RGB565
+    bool
+    default y
+
 config ENABLE_I2S
     bool
     default n
